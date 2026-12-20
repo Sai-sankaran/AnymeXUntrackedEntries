@@ -512,6 +512,8 @@ class MediaDetailsController extends GetxController {
           const LocalSyncMetadataStore().readSafe(targetId);
       if (localSyncRecord != null) {
         localProgress = max(localProgress, localSyncRecord.progress);
+        mediaStatus.value = localSyncRecord.statusLabel;
+        mediaScore.value = localSyncRecord.score;
       }
     }
 
@@ -1178,6 +1180,42 @@ class MediaDetailsController extends GetxController {
       errorSnackBar(Get.context!.l10n.syncFailed);
     } finally {
       isSyncing.value = false;
+    }
+  }
+
+  Future<bool> updateLocalSyncState({
+    LocalSyncStatus? status,
+    int? progress,
+    double? score,
+  }) async {
+    final localMediaId = media.value.id;
+    if (!LocalSyncRecord.isLocalSyncMediaId(localMediaId)) return false;
+
+    final store = const LocalSyncMetadataStore();
+    final existing = store.readSafe(localMediaId);
+    if (existing == null) {
+      errorSnackBar('Local Sync metadata could not be read. Re-import or repair this entry.');
+      return false;
+    }
+
+    final updated = existing.copyWith(
+      statusCode: status == null
+          ? null
+          : LocalSyncRecord.statusCodeFor(status),
+      progress: progress == null ? null : progress.clamp(0, 1000000),
+      score: score == null ? null : score.clamp(0, 10).toDouble(),
+    );
+
+    try {
+      await store.save(updated);
+      mediaStatus.value = updated.statusLabel;
+      mediaProgress.value = updated.progress;
+      mediaScore.value = updated.score;
+      return true;
+    } catch (e) {
+      Logger.e('Failed to update Local Sync state: $e');
+      errorSnackBar('Could not save Local Sync changes.');
+      return false;
     }
   }
 
