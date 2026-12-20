@@ -511,7 +511,7 @@ class MediaDetailsController extends GetxController {
       final localSyncRecord =
           const LocalSyncMetadataStore().readSafe(targetId);
       if (localSyncRecord != null) {
-        localProgress = max(localProgress, localSyncRecord.progress);
+        localProgress = localSyncRecord.progress;
         mediaStatus.value = localSyncRecord.statusLabel;
         mediaScore.value = localSyncRecord.score;
       }
