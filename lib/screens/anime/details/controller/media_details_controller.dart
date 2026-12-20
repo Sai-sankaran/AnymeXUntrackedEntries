@@ -26,6 +26,8 @@ import 'package:anymex/core/metadata/models/episode_metadata.dart';
 import 'package:anymex/core/metadata/episode_metadata_service.dart';
 import 'package:anymex/models/animethemes/anime_theme.dart';
 import 'package:anymex/services/local_library/local_library_paths.dart';
+import 'package:anymex/models/local_sync/local_sync_record.dart';
+import 'package:anymex/services/local_sync/local_sync_metadata_store.dart';
 import 'package:anymex/screens/anime/widgets/comments/controller/comment_preloader.dart';
 import 'package:anymex/utils/anime_themes_api.dart';
 import 'package:anymex/utils/function.dart';
@@ -499,6 +501,17 @@ class MediaDetailsController extends GetxController {
             localProgress = max(0, chNum - 1);
           }
         }
+      }
+    }
+
+    // MAL-Sync progress is a completed-unit count, not a Chapter object.
+    // Keep it as local metadata until an extension link can resolve it to
+    // real source chapters; do not fabricate readChapters entries.
+    if (LocalSyncRecord.isLocalSyncMediaId(targetId)) {
+      final localSyncRecord =
+          const LocalSyncMetadataStore().read(targetId);
+      if (localSyncRecord != null) {
+        localProgress = max(localProgress, localSyncRecord.progress);
       }
     }
 
