@@ -300,7 +300,7 @@ class _LocalSyncImportPageState extends State<LocalSyncImportPage> {
                           : Icons.menu_book_outlined),
                       title: Text(record.name, maxLines: 2, overflow: TextOverflow.ellipsis),
                       subtitle: Text(
-                        '${record.provider} · ${record.progress} progress · ${record.localStatus.name}',
+                        '${record.provider} · ${record.progress} progress · ${record.statusLabel}',
                       ),
                     )),
                 if (preview.records.length > 5)
