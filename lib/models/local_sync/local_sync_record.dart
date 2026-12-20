@@ -90,7 +90,9 @@ class LocalSyncRecord {
     Map<String, dynamic> value,
   ) {
     final uri = Uri.tryParse(originKey);
-    if (uri == null || uri.scheme.toLowerCase() != 'local') {
+    if (uri == null ||
+        uri.scheme.toLowerCase() != 'local' ||
+        !originKey.toLowerCase().startsWith('local://')) {
       throw FormatException('Expected a MAL-Sync local:// key.', originKey);
     }
 
