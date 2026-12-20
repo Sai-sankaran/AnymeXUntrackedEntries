@@ -5,6 +5,9 @@ import 'package:anymex/screens/anime/widgets/custom_list_dialog.dart';
 import 'package:anymex/screens/anime/widgets/list_editor.dart';
 import 'package:anymex/screens/downloads/widgets/track_sheet.dart';
 import 'package:anymex/services/local_library/local_library_paths.dart';
+import 'package:anymex/models/local_sync/local_sync_record.dart';
+import 'package:anymex/services/local_sync/local_sync_metadata_store.dart';
+import 'package:anymex/widgets/non_widgets/snackbar.dart';
 import 'package:anymex/utils/theme_extensions.dart';
 import 'package:anymex/widgets/anymex_widgets/anymex_bottomsheet.dart';
 import 'package:flutter/material.dart';
@@ -24,8 +27,10 @@ Widget buildMediaQuickActions(
     child: Obx(() {
       final currentMedia = controller.media.value;
       final isLocal = LocalLibraryPaths.isLocalMediaId(currentMedia.id);
+      final isLocalSync = LocalSyncRecord.isLocalSyncMediaId(currentMedia.id);
       final isOnlineService =
-          !isLocal && currentMedia.serviceType != ServicesType.extensions;
+          !isLocal && !isLocalSync &&
+          currentMedia.serviceType != ServicesType.extensions;
       final isLoggedIn = isOnlineService &&
           currentMedia.serviceType.onlineService.isLoggedIn.value;
       final useTrackSheet = (!isOnlineService || controller.isLibraryEntry) &&
@@ -122,6 +127,25 @@ Widget buildMediaQuickActions(
             ),
             const SizedBox(width: 8),
           ],
+          if (isLocalSync) ...[
+            Expanded(
+              child: Obx(() {
+                final status = controller.mediaStatus.value.isNotEmpty
+                    ? controller.mediaStatus.value
+                    : 'Set status';
+                return _buildQuickActionButton(
+                  context: context,
+                  icon: Icons.bookmark_added_outlined,
+                  label: status,
+                  isPrimary: controller.mediaStatus.value.isNotEmpty,
+                  radius: BorderRadius.circular(16),
+                  height: height,
+                  onTap: () => _showLocalSyncStatusEditor(context, controller),
+                );
+              }),
+            ),
+            const SizedBox(width: 8),
+          ],
           Expanded(
             child: Obx(() {
               final inList = controller.isInCustomList.value;
@@ -210,4 +234,112 @@ Widget _buildQuickActionButton({
       ),
     ),
   );
+}
+
+Future<void> _showLocalSyncStatusEditor(
+  BuildContext context,
+  MediaDetailsController controller,
+) async {
+  final record =
+      const LocalSyncMetadataStore().readSafe(controller.media.value.id);
+  if (record == null) {
+    snackBar('Local Sync metadata is unavailable for this entry.');
+    return;
+  }
+
+  var selectedStatus = record.localStatus;
+  final progressController =
+      TextEditingController(text: record.progress.toString());
+  final scoreController =
+      TextEditingController(text: record.score.toStringAsFixed(1));
+
+  String statusLabel(LocalSyncStatus status) => switch (status) {
+        LocalSyncStatus.unknown => 'Not Set',
+        LocalSyncStatus.reading => 'Reading',
+        LocalSyncStatus.completed => 'Completed',
+        LocalSyncStatus.onHold => 'On Hold',
+        LocalSyncStatus.dropped => 'Dropped',
+        LocalSyncStatus.planToRead => 'Plan to Read',
+      };
+
+  try {
+    final shouldSave = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Local Sync status'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DropdownButtonFormField<LocalSyncStatus>(
+                  value: selectedStatus,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Status'),
+                  items: LocalSyncStatus.values
+                      .map((status) => DropdownMenuItem(
+                            value: status,
+                            child: Text(statusLabel(status)),
+                          ))
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setDialogState(() => selectedStatus = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: progressController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Chapter / episode progress',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: scoreController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Score (0–10)',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (shouldSave != true) return;
+
+    final progress = int.tryParse(progressController.text.trim());
+    final score = double.tryParse(scoreController.text.trim());
+    if (progress == null || progress < 0 || score == null || score < 0 || score > 10) {
+      snackBar('Enter a non-negative progress count and a score from 0 to 10.');
+      return;
+    }
+
+    final saved = await controller.updateLocalSyncState(
+      status: selectedStatus,
+      progress: progress,
+      score: score,
+    );
+    if (saved) snackBar('Local Sync status updated.');
+  } finally {
+    progressController.dispose();
+    scoreController.dispose();
+  }
 }
