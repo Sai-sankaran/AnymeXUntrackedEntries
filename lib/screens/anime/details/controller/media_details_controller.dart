@@ -647,6 +647,17 @@ class MediaDetailsController extends GetxController {
 
     final source = activeSource.value;
 
+    if (source == null) {
+      isLoading.value = false;
+      episodeError.value = true;
+      errorType.value = 'no_source';
+      errorMessage.value =
+          Get.context!.l10n.noSourceSelectedInstall;
+      searchedTitle.value = "No Source Selected";
+      _isInitialFetchDone = true;
+      return;
+    }
+
     // A Local Sync row is not an AniList/MAL catalogue item. Never run fuzzy
     // source mapping on first open: the user must explicitly select the
     // extension result so its exact item URL is stored against the local ID.
@@ -668,17 +679,6 @@ class MediaDetailsController extends GetxController {
         return;
       }
     }
-    if (source == null) {
-      isLoading.value = false;
-      episodeError.value = true;
-      errorType.value = 'no_source';
-      errorMessage.value =
-          Get.context!.l10n.noSourceSelectedInstall;
-      searchedTitle.value = "No Source Selected";
-      _isInitialFetchDone = true;
-      return;
-    }
-
     _updateAnifyAvailabilityForSource();
 
     final isDirectSourceMedia =
