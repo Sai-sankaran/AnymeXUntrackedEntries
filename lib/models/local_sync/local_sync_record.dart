@@ -85,6 +85,24 @@ class LocalSyncRecord {
         _ => LocalSyncStatus.unknown,
       };
 
+  String get statusLabel => switch (localStatus) {
+        LocalSyncStatus.reading => 'Reading',
+        LocalSyncStatus.completed => 'Completed',
+        LocalSyncStatus.onHold => 'On Hold',
+        LocalSyncStatus.dropped => 'Dropped',
+        LocalSyncStatus.planToRead => 'Plan to Read',
+        LocalSyncStatus.unknown => 'Not Set',
+      };
+
+  static int statusCodeFor(LocalSyncStatus status) => switch (status) {
+        LocalSyncStatus.unknown => 0,
+        LocalSyncStatus.reading => 1,
+        LocalSyncStatus.completed => 2,
+        LocalSyncStatus.onHold => 3,
+        LocalSyncStatus.dropped => 4,
+        LocalSyncStatus.planToRead => 6,
+      };
+
   bool get hasExtensionLink =>
       (extensionSourceId?.isNotEmpty ?? false) &&
       (extensionItemUrl?.isNotEmpty ?? false);
