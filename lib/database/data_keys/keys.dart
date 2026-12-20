@@ -286,7 +286,8 @@ enum DynamicKeys {
   stickySource,
   stickyServer,
   legacyVideoFetcher,
-  trackBindings;
+  trackBindings,
+  localSyncMetadata;
 
   T get<T>(dynamic id, [T? defaultValue]) {
     return KvHelper.get<T>('${name}_$id', defaultVal: defaultValue);
