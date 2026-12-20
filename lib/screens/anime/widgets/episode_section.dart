@@ -6,6 +6,7 @@ import 'package:anymex/controllers/service_handler/service_handler.dart';
 import 'package:anymex/database/data_keys/keys.dart';
 import 'package:anymex/database/isar_models/episode.dart';
 import 'package:anymex/models/Media/media.dart';
+import 'package:anymex/models/local_sync/local_sync_record.dart';
 import 'package:anymex/screens/anime/widgets/episode/episode_style_registry.dart';
 import 'package:anymex/screens/anime/widgets/episode_list_builder.dart';
 import 'package:anymex/screens/extensions/ExtensionSettings/ExtensionSettings.dart';
@@ -299,6 +300,10 @@ class EpisodeSection extends StatelessWidget {
       anilistData is Media &&
       LocalLibraryPaths.isLocalMediaId((anilistData as Media).id);
 
+  bool get _isLocalSyncMedia =>
+      anilistData is Media &&
+      LocalSyncRecord.isLocalSyncMediaId((anilistData as Media).id);
+
   Widget _buildHeader(BuildContext context) {
     if (_isLocalMedia) {
       final controller = Get.find<MediaDetailsController>(tag: tag);
@@ -407,25 +412,31 @@ class EpisodeSection extends StatelessWidget {
             errorType: controller.errorType.value,
             errorMessage: controller.errorMessage.value,
             isManga: false,
-            onRetry: () => controller.retryFetch(),
-            onWrongTitle: () {
-              final media = anilistData is Media
-                  ? anilistData as Media
-                  : controller.media.value;
-              showWrongTitleModal(
-                context,
-                media.title,
-                (manga) async {
-                  controller.episodeList.clear();
-                  await controller.fetchSourceDetailsFromMedia(
-                    Media.froDMedia(manga, controller.media.value.mediaType),
-                  );
-                },
-                isManga: false,
-                isNovel: false,
-                mediaId: media.id.toString(),
-              );
-            },
+            onRetry: controller.errorType.value == 'unlinked_local_sync'
+                ? null
+                : () => controller.retryFetch(),
+            onWrongTitle: controller.activeSource.value == null
+                ? null
+                : () {
+                    final media = anilistData is Media
+                        ? anilistData as Media
+                        : controller.media.value;
+                    showWrongTitleModal(
+                      context,
+                      media.title,
+                      (anime) async {
+                        controller.episodeList.clear();
+                        await controller.fetchSourceDetailsFromMedia(
+                          Media.froDMedia(anime, controller.media.value.mediaType),
+                        );
+                      },
+                      isManga: false,
+                      isNovel: false,
+                      mediaId: media.id.toString(),
+                    );
+                  },
+            wrongTitleLabel:
+                _isLocalSyncMedia ? 'Link extension' : null,
           ),
         );
       }
@@ -442,7 +453,9 @@ class EpisodeSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final installed =
-        sourceController.installedExtensions.isNotEmpty || _isLocalMedia;
+        sourceController.installedExtensions.isNotEmpty ||
+        _isLocalMedia ||
+        _isLocalSyncMedia;
 
     if (isSliverMode) {
       return SliverMainAxisGroup(
