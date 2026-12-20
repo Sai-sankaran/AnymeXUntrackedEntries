@@ -991,6 +991,24 @@ class OfflineStorageController extends GetxController {
         }
       }
 
+      final completionThreshold = Get.isRegistered<Settings>()
+          ? Get.find<Settings>().markAsCompleted
+          : 85.0;
+      bool episodeIsComplete(Episode candidate) {
+        final duration = candidate.durationInMilliseconds ?? 0;
+        final timestamp = candidate.timeStampInMilliseconds ?? 0;
+        return duration > 0 &&
+            (timestamp / duration) * 100 >= completionThreshold;
+      }
+
+      final previousEpisode = existingAnime.watchedEpisodes?.firstWhereOrNull(
+        (e) => e.isSameEpisode(episode),
+      );
+      final wasCompleted = previousEpisode != null &&
+          episodeIsComplete(previousEpisode);
+      final isNewlyCompleted =
+          !wasCompleted && episodeIsComplete(episode);
+
       bool isNewEpisode = false;
       await isar.writeTxn(() async {
         existingAnime.watchedEpisodes ??= [];
@@ -1033,7 +1051,7 @@ class OfflineStorageController extends GetxController {
           final nextStatus = record.statusCode == 0 || record.statusCode == 6
               ? 1
               : record.statusCode;
-          final nextProgress = isNewEpisode
+          final nextProgress = isNewlyCompleted
               ? record.progress + 1
               : record.progress;
           if (nextProgress > record.progress ||
@@ -1101,6 +1119,25 @@ class OfflineStorageController extends GetxController {
         }
       }
 
+      bool chapterIsComplete(Chapter candidate) {
+        final page = candidate.pageNumber;
+        final total = candidate.totalPages;
+        return page != null &&
+            total != null &&
+            total > 0 &&
+            (page >= total ||
+                page >= total - 1 ||
+                (page / total) >= 0.95);
+      }
+
+      final previousChapter = existingManga.readChapters?.firstWhereOrNull(
+        (c) => c.number == chapter.number,
+      );
+      final wasCompleted = previousChapter != null &&
+          chapterIsComplete(previousChapter);
+      final isNewlyCompleted =
+          !wasCompleted && chapterIsComplete(chapter);
+
       bool isNewChapter = false;
       await isar.writeTxn(() async {
         existingManga!.readChapters ??= [];
@@ -1147,7 +1184,7 @@ class OfflineStorageController extends GetxController {
           final nextStatus = record.statusCode == 0 || record.statusCode == 6
               ? 1
               : record.statusCode;
-          final nextProgress = isNewChapter
+          final nextProgress = isNewlyCompleted
               ? record.progress + 1
               : record.progress;
           if (nextProgress > record.progress ||
