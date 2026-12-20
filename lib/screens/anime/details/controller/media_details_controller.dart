@@ -509,7 +509,7 @@ class MediaDetailsController extends GetxController {
     // real source chapters; do not fabricate readChapters entries.
     if (LocalSyncRecord.isLocalSyncMediaId(targetId)) {
       final localSyncRecord =
-          const LocalSyncMetadataStore().read(targetId);
+          const LocalSyncMetadataStore().readSafe(targetId);
       if (localSyncRecord != null) {
         localProgress = max(localProgress, localSyncRecord.progress);
       }
@@ -941,7 +941,7 @@ class MediaDetailsController extends GetxController {
       // local library/progress identity.
       if (LocalSyncRecord.isLocalSyncMediaId(media.value.id)) {
         final localRecord =
-            const LocalSyncMetadataStore().read(media.value.id);
+            const LocalSyncMetadataStore().readSafe(media.value.id);
         final selectedSourceId = source.id?.toString();
         if (localRecord != null &&
             selectedSourceId != null &&
