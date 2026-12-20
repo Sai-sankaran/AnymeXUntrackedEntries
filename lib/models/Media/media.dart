@@ -1593,7 +1593,7 @@ class Media {
 
   factory Media.fromOfflineMedia(OfflineMedia offline, [ItemType? type]) {
     final localSyncRecord = LocalSyncRecord.isLocalSyncMediaId(offline.mediaId)
-        ? const LocalSyncMetadataStore().read(offline.mediaId!)
+        ? const LocalSyncMetadataStore().readSafe(offline.mediaId!)
         : null;
     return Media(
       id: offline.mediaId.toString(),
