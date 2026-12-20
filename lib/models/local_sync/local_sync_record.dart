@@ -87,7 +87,8 @@ class LocalSyncRecord {
       };
 
   String get statusLabel => switch (localStatus) {
-        LocalSyncStatus.reading => 'Reading',
+        LocalSyncStatus.reading =>
+          mediaType == LocalSyncMediaType.anime ? 'Watching' : 'Reading',
         LocalSyncStatus.completed => 'Completed',
         LocalSyncStatus.onHold => 'On Hold',
         LocalSyncStatus.dropped => 'Dropped',
