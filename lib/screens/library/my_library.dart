@@ -8,6 +8,7 @@ import 'package:anymex/models/Media/media.dart';
 import 'package:anymex/screens/anime/details_page.dart';
 import 'package:anymex/screens/library/controller/library_controller.dart';
 import 'package:anymex/screens/library/local/local_library_page.dart';
+import 'package:anymex/screens/library/local/local_sync_import_page.dart';
 import 'package:anymex/screens/library/widgets/history_model.dart';
 import 'package:anymex/screens/library/widgets/library_deps.dart';
 // import 'package:anymex/screens/library/widgets/library_header.dart';
@@ -130,6 +131,11 @@ class _MyLibraryState extends State<MyLibrary>
                       onTap: () => navigate(() => LocalLibraryPage(
                             initialType: controller.type.value,
                           )),
+                    ),
+                    2.width(),
+                    HeaderActionButton(
+                      icon: Icons.file_download_outlined,
+                      onTap: () => navigate(() => const LocalSyncImportPage()),
                     ),
                     2.width(),
                     HeaderActionButton(
