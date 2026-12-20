@@ -11,6 +11,8 @@ import 'package:anymex/database/isar_models/offline_media.dart';
 import 'package:anymex/main.dart';
 import 'package:anymex/models/Media/media.dart';
 import 'package:anymex/services/local_library/local_library_paths.dart';
+import 'package:anymex/models/local_sync/local_sync_record.dart';
+import 'package:anymex/services/local_sync/local_sync_metadata_store.dart';
 import 'package:anymex/utils/logger.dart';
 import 'package:anymex_extension_runtime_bridge/Models/Source.dart';
 import 'package:anymex/controllers/stats/stats_tracker.dart';
@@ -1024,6 +1026,26 @@ class OfflineStorageController extends GetxController {
           cover: existingAnime.cover,
         );
       }
+      if (LocalSyncRecord.isLocalSyncMediaId(animeId)) {
+        final record =
+            const LocalSyncMetadataStore().readSafe(animeId);
+        final watchedCount = existingAnime.watchedEpisodes?.length ?? 0;
+        if (record != null) {
+          final nextStatus = record.statusCode == 0 || record.statusCode == 6
+              ? 1
+              : record.statusCode;
+          if (watchedCount > record.progress || nextStatus != record.statusCode) {
+            await const LocalSyncMetadataStore().save(
+              record.copyWith(
+                progress: watchedCount > record.progress
+                    ? watchedCount
+                    : null,
+                statusCode: nextStatus,
+              ),
+            );
+          }
+        }
+      }
       update();
 
       if (syncToCloud) {
@@ -1114,6 +1136,24 @@ class OfflineStorageController extends GetxController {
           poster: existingManga.poster,
           cover: existingManga.cover,
         );
+      }
+      if (LocalSyncRecord.isLocalSyncMediaId(mangaId)) {
+        final record =
+            const LocalSyncMetadataStore().readSafe(mangaId);
+        final readCount = existingManga.readChapters?.length ?? 0;
+        if (record != null) {
+          final nextStatus = record.statusCode == 0 || record.statusCode == 6
+              ? 1
+              : record.statusCode;
+          if (readCount > record.progress || nextStatus != record.statusCode) {
+            await const LocalSyncMetadataStore().save(
+              record.copyWith(
+                progress: readCount > record.progress ? readCount : null,
+                statusCode: nextStatus,
+              ),
+            );
+          }
+        }
       }
       update();
 
