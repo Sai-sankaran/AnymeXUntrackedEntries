@@ -1029,7 +1029,6 @@ class OfflineStorageController extends GetxController {
       if (LocalSyncRecord.isLocalSyncMediaId(animeId)) {
         final record =
             const LocalSyncMetadataStore().readSafe(animeId);
-        final watchedCount = existingAnime.watchedEpisodes?.length ?? 0;
         if (record != null) {
           final nextStatus = record.statusCode == 0 || record.statusCode == 6
               ? 1
@@ -1037,15 +1036,12 @@ class OfflineStorageController extends GetxController {
           final nextProgress = isNewEpisode
               ? record.progress + 1
               : record.progress;
-          final effectiveProgress = watchedCount > nextProgress
-              ? watchedCount
-              : nextProgress;
-          if (effectiveProgress > record.progress ||
+          if (nextProgress > record.progress ||
               nextStatus != record.statusCode) {
             await const LocalSyncMetadataStore().save(
               record.copyWith(
-                progress: effectiveProgress > record.progress
-                    ? effectiveProgress
+                progress: nextProgress > record.progress
+                    ? nextProgress
                     : null,
                 statusCode: nextStatus,
               ),
@@ -1147,7 +1143,6 @@ class OfflineStorageController extends GetxController {
       if (LocalSyncRecord.isLocalSyncMediaId(mangaId)) {
         final record =
             const LocalSyncMetadataStore().readSafe(mangaId);
-        final readCount = existingManga.readChapters?.length ?? 0;
         if (record != null) {
           final nextStatus = record.statusCode == 0 || record.statusCode == 6
               ? 1
@@ -1155,14 +1150,12 @@ class OfflineStorageController extends GetxController {
           final nextProgress = isNewChapter
               ? record.progress + 1
               : record.progress;
-          final effectiveProgress =
-              readCount > nextProgress ? readCount : nextProgress;
-          if (effectiveProgress > record.progress ||
+          if (nextProgress > record.progress ||
               nextStatus != record.statusCode) {
             await const LocalSyncMetadataStore().save(
               record.copyWith(
-                progress: effectiveProgress > record.progress
-                    ? effectiveProgress
+                progress: nextProgress > record.progress
+                    ? nextProgress
                     : null,
                 statusCode: nextStatus,
               ),
