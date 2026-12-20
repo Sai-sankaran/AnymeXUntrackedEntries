@@ -94,6 +94,20 @@ void main() {
       expect(result.isValid, isFalse);
     });
 
+    test('maps MAL-Sync rewatching/considering to local equivalents', () {
+      final rewatching = LocalSyncRecord.fromMalSyncEntry(
+        'local://Comix/manga/re-read',
+        {'name': 'Re-read', 'status': 23},
+      );
+      final considering = LocalSyncRecord.fromMalSyncEntry(
+        'local://Comix/manga/consider',
+        {'name': 'Considering', 'status': 24},
+      );
+
+      expect(rewatching.localStatus, LocalSyncStatus.reading);
+      expect(considering.localStatus, LocalSyncStatus.planToRead);
+    });
+
     test('rejects non-JSON and non-object roots', () {
       expect(parser.parse('not json').isValid, isFalse);
       expect(parser.parse(jsonEncode([1, 2, 3])).isValid, isFalse);
