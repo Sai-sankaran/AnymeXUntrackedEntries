@@ -60,6 +60,31 @@ class LocalSyncLibraryImporter {
 
   LocalSyncImportResult preview(String content) => parser.parse(content);
 
+  /// Creates a single metadata-only Local Sync entry. Its identity is
+  /// app-owned and is not an AniList/MAL ID or a filesystem local:: path.
+  Future<void> createRecord(
+    LocalSyncRecord record, {
+    String listName = 'Default',
+  }) async {
+    if (record.name.trim().isEmpty) {
+      throw ArgumentError.value(record.name, 'record.name', 'Title is required.');
+    }
+
+    final type = _toItemType(record);
+    final localId = record.localMediaId;
+    final existing = storage.getMediaById(localId);
+    final existingMetadata = metadataStore.readSafe(localId);
+
+    await storage.addCustomList(listName, mediaType: type);
+    if (existing == null) {
+      await storage.addMediaToLibrary(_toOfflineMedia(record, type));
+    }
+    if (existingMetadata == null) {
+      await metadataStore.save(record);
+    }
+    await storage.addMediaToList(listName, localId, mediaType: type);
+  }
+
   Future<LocalSyncLibraryImportSummary> importText(
     String content, {
     String listName = 'Default',
