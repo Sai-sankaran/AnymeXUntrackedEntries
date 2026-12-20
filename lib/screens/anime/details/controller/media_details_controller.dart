@@ -1346,6 +1346,15 @@ class MediaDetailsController extends GetxController {
     final currEp = episodeList.firstWhereOrNull((e) =>
         int.tryParse(e.number) == progress || e.number == progress.toString());
     if (currEp != null) return currEp;
+
+    if (LocalSyncRecord.isLocalSyncMediaId(media.value.id) && progress > 0) {
+      // MAL-Sync stores a completed episode count, which need not equal the
+      // source's displayed episode number (e.g. specials or non-numeric IDs).
+      // Use the source's list position as a fallback after exact number match.
+      if (progress < episodeList.length) return episodeList[progress];
+      return episodeList.last;
+    }
+
     return episodeList.first;
   }
 
@@ -1410,6 +1419,21 @@ class MediaDetailsController extends GetxController {
       final currCh =
           chapters.firstWhereOrNull((c) => c.number?.toInt() == progress);
       if (currCh != null) return currCh;
+
+      if (LocalSyncRecord.isLocalSyncMediaId(media.value.id)) {
+        // Source chapter numbers may be non-sequential or decimal. MAL-Sync
+        // stores a count, so fall back to the sorted source-list position.
+        final orderedChapters = List<Chapter>.from(chapters)
+          ..sort((a, b) => (a.number ?? 0).compareTo(b.number ?? 0));
+        if (progress < orderedChapters.length) {
+          final next = orderedChapters[progress];
+          return chapters.firstWhereOrNull((c) =>
+                  (c.link != null && c.link == next.link) ||
+                  (c.number != null && c.number == next.number)) ??
+              next;
+        }
+        return orderedChapters.last;
+      }
 
       if (currentSelectedScanlator != null) {
         return null;
