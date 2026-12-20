@@ -646,6 +646,28 @@ class MediaDetailsController extends GetxController {
     }
 
     final source = activeSource.value;
+
+    // A Local Sync row is not an AniList/MAL catalogue item. Never run fuzzy
+    // source mapping on first open: the user must explicitly select the
+    // extension result so its exact item URL is stored against the local ID.
+    if (LocalSyncRecord.isLocalSyncMediaId(media.value.id)) {
+      final savedItemUrl = media.value.sourceItemUrl?.trim() ?? '';
+      final savedSourceId = media.value.sourceId?.trim() ?? '';
+      final activeSourceId = source?.id?.toString() ?? '';
+      final hasValidSavedLink = savedItemUrl.isNotEmpty &&
+          savedSourceId.isNotEmpty &&
+          activeSourceId == savedSourceId;
+      if (!hasValidSavedLink) {
+        isLoading.value = false;
+        episodeError.value = true;
+        errorType.value = 'unlinked_local_sync';
+        errorMessage.value =
+            'This is a local-only entry. Choose Link extension and select the exact title before loading chapters.';
+        searchedTitle.value = 'Link an extension to this title';
+        _isInitialFetchDone = true;
+        return;
+      }
+    }
     if (source == null) {
       isLoading.value = false;
       episodeError.value = true;
