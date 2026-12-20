@@ -27,6 +27,7 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:isar_community/isar.dart';
 import 'package:anymex/database/data_keys/keys.dart';
+import 'package:anymex/models/local_sync/local_sync_record.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -481,6 +482,49 @@ class BackupRestoreService extends GetxController {
     }
   }
 
+  List<Map<String, dynamic>> _buildLocalSyncBackupRecords({
+    required bool includeAnime,
+    required bool includeManga,
+  }) {
+    final prefix = '${DynamicKeys.localSyncMetadata.name}_';
+    final records = <Map<String, dynamic>>[];
+
+    for (final entry in isar.collection<KeyValue>().where().findAllSync()) {
+      if (!entry.key.startsWith(prefix) || entry.value == null) continue;
+
+      try {
+        final wrapper = jsonDecode(entry.value!);
+        if (wrapper is! Map || wrapper['val'] is! String) continue;
+        final metadataJson = wrapper['val'] as String;
+        final decoded = jsonDecode(metadataJson);
+        if (decoded is! Map) continue;
+
+        final record = LocalSyncRecord.fromJson(
+          Map<String, dynamic>.from(decoded),
+        );
+        if ((record.mediaType == LocalSyncMediaType.anime && !includeAnime) ||
+            (record.mediaType == LocalSyncMediaType.manga && !includeManga)) {
+          continue;
+        }
+
+        final localMediaId = entry.key.substring(prefix.length);
+        if (record.localMediaId != localMediaId) {
+          Logger.w('Skipping Local Sync backup metadata with mismatched ID: $localMediaId');
+          continue;
+        }
+
+        records.add({
+          'localMediaId': localMediaId,
+          'metadataJson': metadataJson,
+        });
+      } catch (e) {
+        Logger.w('Skipping invalid Local Sync backup metadata: ${entry.key} ($e)');
+      }
+    }
+
+    return records;
+  }
+
   Future<Map<String, dynamic>> _buildBackupData({
     required BackupOptions options,
   }) async {
@@ -563,6 +607,14 @@ class BackupRestoreService extends GetxController {
             }).toList()
         : <Map<String, dynamic>>[];
 
+    // Local Sync is library data. Export it independently of extension
+    // preferences so disabling extensionsData cannot strip local status,
+    // progress, source hints, or extension links.
+    final localSyncRecords = _buildLocalSyncBackupRecords(
+      includeAnime: options.anime,
+      includeManga: options.manga,
+    );
+
     return {
       'date': DateFormat('dd MM yyyy hh:mm a').format(DateTime.now()),
       'appVersion': '',
@@ -611,6 +663,7 @@ class BackupRestoreService extends GetxController {
       'dailyActivities': dailyActivities,
       'mediaStats': mediaStats,
       'kvEntries': kvEntries,
+      'localSyncRecords': localSyncRecords,
     };
   }
 
