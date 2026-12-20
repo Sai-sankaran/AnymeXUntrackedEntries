@@ -883,6 +883,32 @@ class MediaDetailsController extends GetxController {
         return;
       }
 
+      // The wrong-title picker represents an explicit user selection. Persist
+      // the source mapping before fetching details so a transient detail
+      // failure does not discard the user's confirmed link.
+      if (LocalSyncRecord.isLocalSyncMediaId(media.value.id)) {
+        final localRecord =
+            const LocalSyncMetadataStore().readSafe(media.value.id);
+        final selectedSourceId = source.id?.toString();
+        if (localRecord != null &&
+            selectedSourceId != null &&
+            selectedSourceId.isNotEmpty &&
+            mappedMedia.id.isNotEmpty) {
+          await const LocalSyncMetadataStore().save(
+            localRecord.copyWith(
+              extensionSourceId: selectedSourceId,
+              extensionSourceName: source.name,
+              extensionItemUrl: mappedMedia.id,
+              extensionLinkedAt: DateTime.now().toIso8601String(),
+            ),
+          );
+          media.value.sourceId = selectedSourceId;
+          media.value.sourceName = source.name;
+          media.value.sourceItemUrl = mappedMedia.id;
+          media.refresh();
+        }
+      }
+
       final detailToken =
           "detail_${DateTime.now().millisecondsSinceEpoch}_$reqId";
       sourceController.updateToken(
@@ -936,31 +962,6 @@ class MediaDetailsController extends GetxController {
           '${source.id}-${media.value.id}-${media.value.serviceType.index}';
       DynamicKeys.mappedMediaTitle.set(mappingKey, mappedMedia.title);
 
-      // A manually selected result is an explicit link confirmation. Store
-      // the extension's exact item URL while retaining media.value.id as the
-      // local library/progress identity.
-      if (LocalSyncRecord.isLocalSyncMediaId(media.value.id)) {
-        final localRecord =
-            const LocalSyncMetadataStore().readSafe(media.value.id);
-        final selectedSourceId = source.id?.toString();
-        if (localRecord != null &&
-            selectedSourceId != null &&
-            selectedSourceId.isNotEmpty &&
-            mappedMedia.id.isNotEmpty) {
-          await const LocalSyncMetadataStore().save(
-            localRecord.copyWith(
-              extensionSourceId: selectedSourceId,
-              extensionSourceName: source.name,
-              extensionItemUrl: mappedMedia.id,
-              extensionLinkedAt: DateTime.now().toIso8601String(),
-            ),
-          );
-          media.value.sourceId = selectedSourceId;
-          media.value.sourceName = source.name;
-          media.value.sourceItemUrl = mappedMedia.id;
-          media.refresh();
-        }
-      }
     } catch (e) {
       if (_isStaleSourceRequest(reqId)) return;
       Logger.e('Failed to fetch source details from mapped media: $e');
