@@ -31,6 +31,7 @@ void main() {
 
       final record = result.records.single;
       expect(record.mediaType, LocalSyncMediaType.manga);
+      expect(record.provider, 'MangaFire');
       expect(record.providerItemId, 'abc123');
       expect(record.name, 'Example Manga');
       expect(record.tags, 'cool, check now');
