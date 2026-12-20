@@ -81,7 +81,8 @@ class LocalSyncRecord {
         2 => LocalSyncStatus.completed,
         3 => LocalSyncStatus.onHold,
         4 => LocalSyncStatus.dropped,
-        6 => LocalSyncStatus.planToRead,
+        6 || 24 => LocalSyncStatus.planToRead,
+        23 => LocalSyncStatus.reading,
         _ => LocalSyncStatus.unknown,
       };
 
