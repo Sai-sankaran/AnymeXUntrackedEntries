@@ -6,6 +6,7 @@ import 'package:anymex/controllers/service_handler/service_handler.dart';
 import 'package:anymex/controllers/settings/settings.dart';
 import 'package:anymex/database/isar_models/chapter.dart';
 import 'package:anymex/models/Media/media.dart';
+import 'package:anymex/models/local_sync/local_sync_record.dart';
 import 'package:anymex/screens/anime/details/controller/media_details_controller.dart';
 import 'package:anymex/screens/extensions/ExtensionSettings/ExtensionSettings.dart';
 import 'package:anymex/screens/manga/widgets/chapter_list_builder.dart';
@@ -64,6 +65,10 @@ class ChapterSection extends StatelessWidget {
   bool get _isLocalMedia =>
       anilistData is Media &&
       LocalLibraryPaths.isLocalMediaId((anilistData as Media).id);
+
+  bool get _isLocalSyncMedia =>
+      anilistData is Media &&
+      LocalSyncRecord.isLocalSyncMediaId((anilistData as Media).id);
 
   Widget _buildHeader(BuildContext context) {
     if (_isLocalMedia) {
@@ -187,25 +192,31 @@ class ChapterSection extends StatelessWidget {
             errorType: controller.errorType.value,
             errorMessage: controller.errorMessage.value,
             isManga: !isNovel,
-            onRetry: () => controller.retryFetch(),
-            onWrongTitle: () {
-              final media = anilistData is Media
-                  ? anilistData as Media
-                  : controller.media.value;
-              showWrongTitleModal(
-                context,
-                media.title,
-                (manga) async {
-                  controller.chapterList.clear();
-                  await controller.fetchSourceDetailsFromMedia(
-                    Media.froDMedia(manga, media.mediaType),
-                  );
-                },
-                isManga: !isNovel,
-                isNovel: isNovel,
-                mediaId: media.id.toString(),
-              );
-            },
+            onRetry: controller.errorType.value == 'unlinked_local_sync'
+                ? null
+                : () => controller.retryFetch(),
+            onWrongTitle: controller.activeSource.value == null
+                ? null
+                : () {
+                    final media = anilistData is Media
+                        ? anilistData as Media
+                        : controller.media.value;
+                    showWrongTitleModal(
+                      context,
+                      media.title,
+                      (manga) async {
+                        controller.chapterList.clear();
+                        await controller.fetchSourceDetailsFromMedia(
+                          Media.froDMedia(manga, media.mediaType),
+                        );
+                      },
+                      isManga: !isNovel,
+                      isNovel: isNovel,
+                      mediaId: media.id.toString(),
+                    );
+                  },
+            wrongTitleLabel:
+                _isLocalSyncMedia ? 'Link extension' : null,
           ),
         );
       }
@@ -232,7 +243,7 @@ class ChapterSection extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           sliver: SliverToBoxAdapter(child: _buildHeader(context)),
         ),
-        if (installed.isNotEmpty || _isLocalMedia)
+        if (installed.isNotEmpty || _isLocalMedia || _isLocalSyncMedia)
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             sliver: _buildChapterListSliver(context),
