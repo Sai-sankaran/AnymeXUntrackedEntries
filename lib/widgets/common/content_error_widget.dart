@@ -11,6 +11,7 @@ class ContentErrorWidget extends StatelessWidget {
   final bool isManga;
   final VoidCallback? onRetry;
   final VoidCallback? onWrongTitle;
+  final String? wrongTitleLabel;
 
   const ContentErrorWidget({
     super.key,
@@ -19,6 +20,7 @@ class ContentErrorWidget extends StatelessWidget {
     this.isManga = false,
     this.onRetry,
     this.onWrongTitle,
+    this.wrongTitleLabel,
   });
 
   String _getEmoticon(String type) {
@@ -33,6 +35,8 @@ class ContentErrorWidget extends StatelessWidget {
         return '(｡•́︿•̀｡)';
       case 'no_source':
         return '(・_・;)';
+      case 'unlinked_local_sync':
+        return '(🔗)';
       default:
         return '(╥﹏╥)';
     }
@@ -51,6 +55,8 @@ class ContentErrorWidget extends StatelessWidget {
         return Get.context!.l10n.noTypeAvailable(typeName);
       case 'no_source':
         return 'No Source Selected';
+      case 'unlinked_local_sync':
+        return 'Link this Local Sync title';
       default:
         return Get.context!.l10n.failedToLoadType(typeName);
     }
@@ -68,6 +74,8 @@ class ContentErrorWidget extends StatelessWidget {
         return Icons.playlist_remove_rounded;
       case 'no_source':
         return Icons.extension_off_rounded;
+      case 'unlinked_local_sync':
+        return Icons.link_rounded;
       default:
         return Icons.warning_amber_rounded;
     }
@@ -208,7 +216,7 @@ class ContentErrorWidget extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 AnymeXText(
-                  context.l10n.wrongTitle,
+                  wrongTitleLabel ?? context.l10n.wrongTitle,
                   variant: TextVariant.semiBold,
                   size: 13,
                   color: colors.primary,
