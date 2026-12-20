@@ -21,6 +21,10 @@ enum LocalSyncStatus {
 
 class LocalSyncRecord {
   static const int currentSchemaVersion = 1;
+  static const String localMediaIdPrefix = 'untracked::';
+
+  static bool isLocalSyncMediaId(String? mediaId) =>
+      mediaId != null && mediaId.startsWith(localMediaIdPrefix);
 
   final int schemaVersion;
   final String originKey;
