@@ -96,7 +96,7 @@ class LocalSyncImportParser {
       } on FormatException catch (error) {
         issues.add(LocalSyncImportIssue(
           key: key,
-          message: error.message,
+          message: error.message.toString(),
         ));
       } catch (error) {
         issues.add(LocalSyncImportIssue(
