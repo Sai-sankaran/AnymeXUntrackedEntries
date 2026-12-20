@@ -1034,11 +1034,18 @@ class OfflineStorageController extends GetxController {
           final nextStatus = record.statusCode == 0 || record.statusCode == 6
               ? 1
               : record.statusCode;
-          if (watchedCount > record.progress || nextStatus != record.statusCode) {
+          final nextProgress = isNewEpisode
+              ? record.progress + 1
+              : record.progress;
+          final effectiveProgress = watchedCount > nextProgress
+              ? watchedCount
+              : nextProgress;
+          if (effectiveProgress > record.progress ||
+              nextStatus != record.statusCode) {
             await const LocalSyncMetadataStore().save(
               record.copyWith(
-                progress: watchedCount > record.progress
-                    ? watchedCount
+                progress: effectiveProgress > record.progress
+                    ? effectiveProgress
                     : null,
                 statusCode: nextStatus,
               ),
@@ -1145,10 +1152,18 @@ class OfflineStorageController extends GetxController {
           final nextStatus = record.statusCode == 0 || record.statusCode == 6
               ? 1
               : record.statusCode;
-          if (readCount > record.progress || nextStatus != record.statusCode) {
+          final nextProgress = isNewChapter
+              ? record.progress + 1
+              : record.progress;
+          final effectiveProgress =
+              readCount > nextProgress ? readCount : nextProgress;
+          if (effectiveProgress > record.progress ||
+              nextStatus != record.statusCode) {
             await const LocalSyncMetadataStore().save(
               record.copyWith(
-                progress: readCount > record.progress ? readCount : null,
+                progress: effectiveProgress > record.progress
+                    ? effectiveProgress
+                    : null,
                 statusCode: nextStatus,
               ),
             );
