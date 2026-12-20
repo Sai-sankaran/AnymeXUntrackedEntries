@@ -1,6 +1,8 @@
 import 'package:anymex/l10n/l10n_extension.dart';
 import 'package:anymex/controllers/service_handler/service_handler.dart';
 import 'package:anymex/services/local_library/local_library_paths.dart';
+import 'package:anymex/models/local_sync/local_sync_record.dart';
+import 'package:anymex/services/local_sync/local_sync_metadata_store.dart';
 import 'package:anymex/controllers/services/anilist/anilist_auth.dart';
 import 'package:anymex/database/isar_models/chapter.dart';
 import 'package:anymex/database/isar_models/episode.dart';
@@ -120,6 +122,8 @@ class Media {
   bool? isAdult;
   String? sourceName;
   String? sourceId;
+  /// Exact item URL on the extension source; distinct from the local library ID.
+  String? sourceItemUrl;
   String? sourceMaterial;
   List<TrackedMedia>? friendsWatching;
   String? userStatus;
@@ -173,6 +177,7 @@ class Media {
       required this.serviceType,
       this.sourceName,
       this.sourceId,
+      this.sourceItemUrl,
       this.sourceMaterial,
       this.friendsWatching,
       this.userStatus,
@@ -1587,6 +1592,9 @@ class Media {
   }
 
   factory Media.fromOfflineMedia(OfflineMedia offline, [ItemType? type]) {
+    final localSyncRecord = LocalSyncRecord.isLocalSyncMediaId(offline.mediaId)
+        ? const LocalSyncMetadataStore().read(offline.mediaId!)
+        : null;
     return Media(
       id: offline.mediaId.toString(),
       idMal: offline.idMal ?? '0',
@@ -1616,7 +1624,11 @@ class Media {
       nextAiringEpisode: null,
       rankings: const [],
       mediaType: type ?? offline.itemType,
-      serviceType: LocalLibraryPaths.isLocalMediaId(offline.mediaId)
+      sourceId: localSyncRecord?.extensionSourceId,
+      sourceName: localSyncRecord?.extensionSourceName,
+      sourceItemUrl: localSyncRecord?.extensionItemUrl,
+      serviceType: LocalLibraryPaths.isLocalMediaId(offline.mediaId) ||
+              localSyncRecord != null
           ? ServicesType.extensions
           : (offline.serviceIndex != null
               ? ServicesType.values[offline.serviceIndex!]
