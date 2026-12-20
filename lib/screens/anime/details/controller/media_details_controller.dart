@@ -702,7 +702,7 @@ class MediaDetailsController extends GetxController {
             isManga ? 'manga_detail' : 'detail', detailToken);
 
         final data = await source.methods.getDetail(
-          d.DMedia.withUrl(mappedData.id),
+          d.DMedia.withUrl(mappedData.sourceItemUrl ?? mappedData.id),
           parameters: d.SourceParams(cancelToken: detailToken),
         );
 
@@ -889,7 +889,7 @@ class MediaDetailsController extends GetxController {
           isManga ? 'manga_detail' : 'detail', detailToken);
 
       final data = await source.methods.getDetail(
-        d.DMedia.withUrl(mappedMedia.id),
+        d.DMedia.withUrl(mappedMedia.sourceItemUrl ?? mappedMedia.id),
         parameters: d.SourceParams(cancelToken: detailToken),
       );
 
@@ -935,6 +935,32 @@ class MediaDetailsController extends GetxController {
       final mappingKey =
           '${source.id}-${media.value.id}-${media.value.serviceType.index}';
       DynamicKeys.mappedMediaTitle.set(mappingKey, mappedMedia.title);
+
+      // A manually selected result is an explicit link confirmation. Store
+      // the extension's exact item URL while retaining media.value.id as the
+      // local library/progress identity.
+      if (LocalSyncRecord.isLocalSyncMediaId(media.value.id)) {
+        final localRecord =
+            const LocalSyncMetadataStore().read(media.value.id);
+        final selectedSourceId = source.id?.toString();
+        if (localRecord != null &&
+            selectedSourceId != null &&
+            selectedSourceId.isNotEmpty &&
+            mappedMedia.id.isNotEmpty) {
+          await const LocalSyncMetadataStore().save(
+            localRecord.copyWith(
+              extensionSourceId: selectedSourceId,
+              extensionSourceName: source.name,
+              extensionItemUrl: mappedMedia.id,
+              extensionLinkedAt: DateTime.now().toIso8601String(),
+            ),
+          );
+          media.value.sourceId = selectedSourceId;
+          media.value.sourceName = source.name;
+          media.value.sourceItemUrl = mappedMedia.id;
+          media.refresh();
+        }
+      }
     } catch (e) {
       if (_isStaleSourceRequest(reqId)) return;
       Logger.e('Failed to fetch source details from mapped media: $e');
