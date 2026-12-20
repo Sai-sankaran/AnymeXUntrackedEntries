@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:anymex/controllers/offline/offline_storage_controller.dart';
+import 'package:anymex/screens/library/local/local_sync_create_page.dart';
 import 'package:anymex/services/local_sync/local_sync_import_parser.dart';
 import 'package:anymex/services/local_sync/local_sync_library_importer.dart';
 import 'package:anymex/widgets/common/anymex_scaffold.dart';
@@ -216,6 +217,21 @@ class _LocalSyncImportPageState extends State<LocalSyncImportPage> {
                           ),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _isImporting
+                    ? null
+                    : () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const LocalSyncCreatePage(),
+                          ),
+                        ),
+                icon: const Icon(Icons.add_circle_outline_rounded),
+                label: const Text('Create a local-only entry instead'),
               ),
             ),
             if (preview != null) ...[
