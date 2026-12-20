@@ -118,9 +118,15 @@ class LocalSyncRecord {
         );
     }
 
-    final provider = uri.host.isNotEmpty ? uri.host : '';
-    if (provider.isEmpty) {
-      throw FormatException('Missing provider in MAL-Sync key.', originKey);
+    final schemeSeparator = originKey.indexOf('://');
+    final authorityStart = schemeSeparator + 3;
+    final authorityEnd = originKey.indexOf('/', authorityStart);
+    final rawAuthority = authorityEnd == -1
+        ? originKey.substring(authorityStart)
+        : originKey.substring(authorityStart, authorityEnd);
+    final provider = Uri.decodeComponent(rawAuthority.trim());
+    if (provider.isEmpty || provider.contains('@')) {
+      throw FormatException('Missing or invalid provider in MAL-Sync key.', originKey);
     }
 
     final providerItemId = segments[1].trim();
