@@ -36,7 +36,8 @@ class _LocalSyncCreatePageState extends State<LocalSyncCreatePage> {
 
   String _statusLabel(LocalSyncStatus status) => switch (status) {
         LocalSyncStatus.unknown => 'Not Set',
-        LocalSyncStatus.reading => 'Reading',
+        LocalSyncStatus.reading =>
+            _mediaType == LocalSyncMediaType.anime ? 'Watching' : 'Reading',
         LocalSyncStatus.completed => 'Completed',
         LocalSyncStatus.onHold => 'On Hold',
         LocalSyncStatus.dropped => 'Dropped',
