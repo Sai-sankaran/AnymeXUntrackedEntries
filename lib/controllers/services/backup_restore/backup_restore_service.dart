@@ -817,6 +817,122 @@ class BackupRestoreService extends GetxController {
       });
     }
 
+    // Restore Local Sync sidecars independently of extensionsData. The
+    // library rows are restored above; only restore metadata for rows that
+    // actually exist after the selected merge/replace operation.
+    final replaceAnimeLocalSync =
+        !merge &&
+        options.anime &&
+        data.containsKey('animeLibrary') &&
+        data['animeLibrary'] != null;
+    final replaceMangaLocalSync =
+        !merge &&
+        options.manga &&
+        data.containsKey('mangaLibrary') &&
+        data['mangaLibrary'] != null;
+    final shouldApplyLocalSync =
+        replaceAnimeLocalSync ||
+        replaceMangaLocalSync ||
+        (merge &&
+            ((options.anime &&
+                    data.containsKey('animeLibrary') &&
+                    data['animeLibrary'] != null) ||
+                (options.manga &&
+                    data.containsKey('mangaLibrary') &&
+                    data['mangaLibrary'] != null)));
+
+    if (shouldApplyLocalSync) {
+      final localSyncPrefix = '${DynamicKeys.localSyncMetadata.name}_';
+      final localSyncCollection = isar.collection<KeyValue>();
+      final incomingLocalSync = <({String localMediaId, String metadataJson, LocalSyncRecord record})>[];
+
+      final rawLocalSyncRecords = data['localSyncRecords'];
+      if (rawLocalSyncRecords is List) {
+        for (final rawEntry in rawLocalSyncRecords) {
+          if (rawEntry is! Map) continue;
+          try {
+            final entry = Map<String, dynamic>.from(rawEntry);
+            final localMediaId = entry['localMediaId']?.toString() ?? '';
+            final metadataJson = entry['metadataJson']?.toString() ?? '';
+            if (localMediaId.isEmpty || metadataJson.isEmpty) continue;
+
+            final decodedMetadata = jsonDecode(metadataJson);
+            if (decodedMetadata is! Map) continue;
+            final record = LocalSyncRecord.fromJson(
+              Map<String, dynamic>.from(decodedMetadata),
+            );
+            if (record.localMediaId != localMediaId) {
+              Logger.w('Skipping Local Sync metadata with mismatched ID: $localMediaId');
+              continue;
+            }
+
+            final includeType = record.mediaType == LocalSyncMediaType.anime
+                ? options.anime &&
+                    data.containsKey('animeLibrary') &&
+                    data['animeLibrary'] != null
+                : options.manga &&
+                    data.containsKey('mangaLibrary') &&
+                    data['mangaLibrary'] != null;
+            if (!includeType) continue;
+
+            incomingLocalSync.add((
+              localMediaId: localMediaId,
+              metadataJson: metadataJson,
+              record: record,
+            ));
+          } catch (e) {
+            Logger.w('Skipping invalid Local Sync backup record: $e');
+          }
+        }
+      }
+
+      await isar.writeTxn(() async {
+        if (!merge) {
+          final existingLocalSyncKeys = await localSyncCollection
+              .where()
+              .findAll();
+          for (final existing in existingLocalSyncKeys) {
+            if (!existing.key.startsWith(localSyncPrefix)) continue;
+            final localMediaId = existing.key.substring(localSyncPrefix.length);
+            final removeForAnime = replaceAnimeLocalSync &&
+                localMediaId.startsWith('untracked::anime::');
+            final removeForManga = replaceMangaLocalSync &&
+                localMediaId.startsWith('untracked::manga::');
+            if (removeForAnime || removeForManga) {
+              await localSyncCollection.delete(existing.id);
+            }
+          }
+        }
+
+        for (final item in incomingLocalSync) {
+          final mediaTypeIndex =
+              item.record.mediaType == LocalSyncMediaType.anime
+                  ? ItemType.anime.index
+                  : ItemType.manga.index;
+          final mediaRow = await isar.offlineMedias
+              .filter()
+              .mediaIdEqualTo(item.localMediaId)
+              .and()
+              .mediaTypeIndexEqualTo(mediaTypeIndex)
+              .findFirst();
+          if (mediaRow == null) continue;
+
+          final key = '$localSyncPrefix${item.localMediaId}';
+          final existing = await localSyncCollection
+              .filter()
+              .keyEqualTo(key)
+              .findFirst();
+          if (merge && existing != null) continue;
+
+          final target = existing ?? (KeyValue()..key = key);
+          target.value = jsonEncode({'val': item.metadataJson});
+          await localSyncCollection.put(target);
+        }
+      });
+
+      KvHelper.clearCache();
+    }
+
     if (options.settings.hasAnySelected) {
       final rawSettings = data['settings'];
       final List<Map<String, dynamic>> settingsList = [];
