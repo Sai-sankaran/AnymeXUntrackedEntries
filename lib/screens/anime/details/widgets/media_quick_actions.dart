@@ -255,7 +255,8 @@ Future<void> _showLocalSyncStatusEditor(
 
   String statusLabel(LocalSyncStatus status) => switch (status) {
         LocalSyncStatus.unknown => 'Not Set',
-        LocalSyncStatus.reading => 'Reading',
+        LocalSyncStatus.reading =>
+            record.mediaType == LocalSyncMediaType.anime ? 'Watching' : 'Reading',
         LocalSyncStatus.completed => 'Completed',
         LocalSyncStatus.onHold => 'On Hold',
         LocalSyncStatus.dropped => 'Dropped',
