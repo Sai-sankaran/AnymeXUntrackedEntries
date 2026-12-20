@@ -557,6 +557,8 @@ class BackupRestoreService extends GetxController {
             .collection<KeyValue>()
             .where()
             .findAllSync()
+            .where((e) =>
+                !e.key.startsWith('${DynamicKeys.localSyncMetadata.name}_'))
             .where((e) {
               final cat = categorizeSettingKey(e.key);
               switch (cat) {
@@ -962,6 +964,10 @@ class BackupRestoreService extends GetxController {
           for (var setting in settingsList) {
             final settingKey = setting['key'] as String?;
             if (settingKey == null) continue;
+            if (settingKey.startsWith(
+                '${DynamicKeys.localSyncMetadata.name}_')) {
+              continue;
+            }
 
             final targetKeys =
                 _restoredSettingKeys(settingKey, prefixedNovelKeys);
