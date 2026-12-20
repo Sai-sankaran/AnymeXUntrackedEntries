@@ -1,6 +1,6 @@
 # Native Local Sync — architecture and implementation plan
 
-Status: architecture baseline for `feat/native-local-sync`. Phase 0 groundwork is now committed: typed Local Sync record, companion KeyValue metadata store, MAL-Sync export parser, and parser tests. The importer is not yet connected to the library UI or database write path.
+Status: implementation in progress on `feat/native-local-sync`. The branch now contains the typed Local Sync sidecar model/store, MAL-Sync JSON-text parser and importer, library import preview, manual local-entry form, local status/progress editor, explicit manga/anime extension-link flow, reader progress integration, and `.anymex` backup/restore support. The default `main` branch is unchanged. These changes have been source-reviewed, but a Flutter/Dart build and device-level test have not yet been run in this environment.
 
 ## Objective
 
