@@ -1202,7 +1202,7 @@ class MediaDetailsController extends GetxController {
       statusCode: status == null
           ? null
           : LocalSyncRecord.statusCodeFor(status),
-      progress: progress == null ? null : progress.clamp(0, 1000000),
+      progress: progress == null ? null : progress.clamp(0, 1000000).toInt(),
       score: score == null ? null : score.clamp(0, 10).toDouble(),
     );
 
