@@ -1,6 +1,6 @@
 # Native Local Sync — architecture and implementation plan
 
-Status: design baseline for `feat/native-local-sync`. No application behavior has been changed by this document.
+Status: architecture baseline for `feat/native-local-sync`. Phase 0 groundwork is now committed: typed Local Sync record, companion KeyValue metadata store, MAL-Sync export parser, and parser tests. The importer is not yet connected to the library UI or database write path.
 
 ## Objective
 
